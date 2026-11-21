@@ -244,7 +244,7 @@ Enter Request Type:
 4. Urgent_Service_Request
 5. Full_Service_Request
 Enter choice: 5
-Enter Category (AI_Lab_Support / Viva / Access / Maintenance): AI_Lab_Support
+Enter Category (AI_Lab_Support / Viva_Scheduling / Access_Request / Maintenance / Emergency_Help): AI_Lab_Support
 Enter Current Location: Hostel
 Enter Preferred Slot (1-4): 2
 Enter Severity (1-10): 8
@@ -252,6 +252,12 @@ Enter Time Sensitivity (1-10): 9
 Enter Crowd Level (1-10): 5
 Enter Description Note (optional): Need urgent help before practical evaluation
 ```
+
+> **Official category list:** `AI_Lab_Support`, `Viva_Scheduling`, `Access_Request`, `Maintenance`, `Emergency_Help`. Logic / KB, CSP and the ANN encoding all use this same list.
+
+### UI Bonus (optional)
+
+After all modules are complete, a Streamlit UI (`ui_app.py`) will be added and run with `streamlit run ui_app.py`. `main.py` will contain a function `run_pipeline(request)` that runs the full pipeline and only returns the FINAL result dictionary (it does not print). The CLI and the UI both call this same function.
 
 ---
 
@@ -351,9 +357,9 @@ Role, RequestType, Severity, TimeSensitivity, CrowdLevel, Distance, Eligibility
 
 | Member | GitHub | Student ID | Owns | Does not edit |
 |---|---|---|---|---|
-| **Manal** | [@manalshahnawaz](https://github.com/manalshahnawaz) | *(add ID)* | `input/`, `core/` | `ann/`, `search/`, `logic/`, `csp/` |
-| **Musab** | [@muhammadmusab6070-blip](https://github.com/muhammadmusab6070-blip) | *(add ID)* | `ann/`, `search/` | `input/`, `core/`, `logic/`, `csp/` |
-| **Javeria** | [@JaveriaTariq973](https://github.com/JaveriaTariq973) | *(add ID)* | `logic/`, `csp/` | `input/`, `core/`, `ann/`, `search/` |
+| **Manal** | [@manalshahnawaz](https://github.com/manalshahnawaz) | 24F-3041 | `input/`, `core/` | `ann/`, `search/`, `logic/`, `csp/` |
+| **Musab** | [@muhammadmusab6070-blip](https://github.com/muhammadmusab6070-blip) | 24F-3116 | `ann/`, `search/` | `input/`, `core/`, `logic/`, `csp/` |
+| **Javeria** | [@JaveriaTariq973](https://github.com/JaveriaTariq973) | 24F-3036 | `logic/`, `csp/` | `input/`, `core/`, `ann/`, `search/` |
 
 Shared files (`main.py`, `requirements.txt`, `README.md`) are edited only at the joint integration stage.
 
@@ -421,7 +427,7 @@ python -m unittest discover tests
 ## 📬 Submission Checklist
 
 - [ ] Complete source code as a ZIP file
-- [ ] File name format: `24F-XXXX_24F-XXXX_24F-XXXX_Project.zip` (use real student IDs)
+- [ ] File name: `24F-3036_24F-3041_24F-3116_Project.zip`
 - [ ] Project report (Word, exported to PDF) with overview, AI concepts, code snippets, screenshots, modules completed and run sequence
 - [ ] Comment block at the start of every function
 - [ ] Input validation and exception handling everywhere required
