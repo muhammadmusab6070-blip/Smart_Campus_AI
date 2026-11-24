@@ -295,7 +295,7 @@ REQUEST = {
 ```python
 ROUTER = {
     "request_id": "REQ205",
-    "selected_pipeline": ["ANN", "Logic_KB", "CSP", "Search"],
+    "selected_pipeline": ["ANN", "Logic_KB", "CSP", "search"],
     "needs_ann": True,
     "needs_logic": True,
     "needs_csp": True,
