@@ -20,8 +20,9 @@ LOCATIONS = [
 
 KNOWN_USERS = ["Ali", "DrKhan", "Sara", "Hamza", "Bilal"]
 
+# Slots 1-4 match Javeria's CSP scheduler
 MIN_SLOT = 1
-MAX_SLOT = 5
+MAX_SLOT = 4
 MIN_SCORE = 1
 MAX_SCORE = 10
 
@@ -45,6 +46,7 @@ OPTIONAL_FIELDS = {
 
 
 def make_key(text):
+    # Text ko lowercase karta hai aur spaces/underscore/hyphen/dot hata deta hai
     text = str(text).strip().lower()
     for character in [" ", "_", "-", "."]:
         text = text.replace(character, "")
@@ -52,6 +54,7 @@ def make_key(text):
 
 
 def find_canonical(text, allowed_values):
+    # Text ko official spelling se match karta hai, na mile to None
     if text is None:
         return None
     key = make_key(text)
@@ -64,6 +67,7 @@ def find_canonical(text, allowed_values):
 
 
 def get_text(raw, field_name):
+    # Raw dictionary se ek field ko saaf text bana kar deta hai
     value = raw.get(field_name)
     if value is None:
         return ""
@@ -71,6 +75,7 @@ def get_text(raw, field_name):
 
 
 def make_error(errors):
+    # Validation fail hone par error dictionary banata hai
     return {
         "error": True,
         "errors": errors,
@@ -79,10 +84,12 @@ def make_error(errors):
 
 
 def is_error_result(result):
+    # True deta hai agar result error dictionary hai
     return isinstance(result, dict) and result.get("error") is True
 
 
 def read_choice(raw, field_name, required, errors, allowed_values):
+    # Ek field ko allowed list se match karta hai (location ya category)
     text = get_text(raw, field_name)
     if text == "":
         if required:
@@ -96,6 +103,7 @@ def read_choice(raw, field_name, required, errors, allowed_values):
 
 
 def read_number(raw, field_name, required, errors, low, high):
+    # Number field padhta hai aur range check karta hai, khali optional ho to 0
     text = get_text(raw, field_name)
     if text == "":
         if required:
@@ -113,6 +121,7 @@ def read_number(raw, field_name, required, errors, low, high):
 
 
 def preprocess_request(raw):
+    # Raw request ko validate aur normalize karke canonical REQUEST ya error deta hai
     try:
         if not isinstance(raw, dict):
             return make_error(["Request must be a dictionary."])
@@ -150,7 +159,7 @@ def preprocess_request(raw):
             "category": "",
             "current_location": "",
             "destination": "",
-            "preferred_slot": 0,
+            "preferred_slot": None,
             "severity": 0,
             "time_sensitivity": 0,
             "crowd_level": 0,
@@ -170,13 +179,18 @@ def preprocess_request(raw):
             elif field_name == "category":
                 request[field_name] = read_choice(raw, field_name, required, errors, CATEGORIES)
             elif field_name == "preferred_slot":
-                request[field_name] = read_number(raw, field_name, required, errors, MIN_SLOT, MAX_SLOT)
+                slot_value = read_number(raw, field_name, required, errors, MIN_SLOT, MAX_SLOT)
+                if slot_value == 0:
+                    slot_value = None
+                request[field_name] = slot_value
             elif field_name in ["severity", "time_sensitivity", "crowd_level"]:
                 request[field_name] = read_number(raw, field_name, required, errors, MIN_SCORE, MAX_SCORE)
             else:
                 text = get_text(raw, field_name)
                 if text == "" and required:
                     errors.append(field_name + " is required.")
+                if field_name == "group_id":
+                    text = text.upper()
                 request[field_name] = text
 
         if len(errors) > 0:
