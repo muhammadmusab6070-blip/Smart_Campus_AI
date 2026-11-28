@@ -1,0 +1,187 @@
+import uuid
+
+VALID_ROLES = ["student", "instructor", "staff"]
+
+REQUEST_TYPES = [
+    "Navigation_Only",
+    "Eligibility_Check",
+    "Booking_or_Scheduling",
+    "Urgent_Service_Request",
+    "Full_Service_Request",
+]
+
+CATEGORIES = ["AI_Lab_Support", "Viva", "Access", "Maintenance"]
+
+LOCATIONS = [
+    "Main_Gate", "Admin_Block", "Student_Services", "Exam_Hall",
+    "Seminar_Room", "Parking", "Library", "AI_Lab", "Bus_Stop",
+    "Medical_Center", "Cafeteria", "Science_Block", "Hostel",
+]
+
+KNOWN_USERS = ["Ali", "DrKhan", "Sara", "Hamza", "Bilal"]
+
+MIN_SLOT = 1
+MAX_SLOT = 5
+MIN_SCORE = 1
+MAX_SCORE = 10
+
+REQUIRED_FIELDS = {
+    "Navigation_Only": ["current_location", "destination"],
+    "Eligibility_Check": ["query"],
+    "Booking_or_Scheduling": ["category", "preferred_slot"],
+    "Urgent_Service_Request": ["category", "current_location", "severity",
+                               "time_sensitivity", "crowd_level"],
+    "Full_Service_Request": ["category", "current_location", "preferred_slot",
+                             "severity", "time_sensitivity", "crowd_level"],
+}
+
+OPTIONAL_FIELDS = {
+    "Navigation_Only": [],
+    "Eligibility_Check": [],
+    "Booking_or_Scheduling": ["group_id", "current_location"],
+    "Urgent_Service_Request": ["preferred_slot"],
+    "Full_Service_Request": ["description_note"],
+}
+
+
+def make_key(text):
+    text = str(text).strip().lower()
+    for character in [" ", "_", "-", "."]:
+        text = text.replace(character, "")
+    return text
+
+
+def find_canonical(text, allowed_values):
+    if text is None:
+        return None
+    key = make_key(text)
+    if key == "":
+        return None
+    for value in allowed_values:
+        if make_key(value) == key:
+            return value
+    return None
+
+
+def get_text(raw, field_name):
+    value = raw.get(field_name)
+    if value is None:
+        return ""
+    return str(value).strip()
+
+
+def make_error(errors):
+    return {
+        "error": True,
+        "errors": errors,
+        "message": "Validation failed: " + " | ".join(errors),
+    }
+
+
+def is_error_result(result):
+    return isinstance(result, dict) and result.get("error") is True
+
+
+def read_choice(raw, field_name, required, errors, allowed_values):
+    text = get_text(raw, field_name)
+    if text == "":
+        if required:
+            errors.append(field_name + " is required.")
+        return ""
+    value = find_canonical(text, allowed_values)
+    if value is None:
+        errors.append("Unknown " + field_name + " '" + text + "'. Allowed: " + ", ".join(allowed_values))
+        return ""
+    return value
+
+
+def read_number(raw, field_name, required, errors, low, high):
+    text = get_text(raw, field_name)
+    if text == "":
+        if required:
+            errors.append(field_name + " is required (" + str(low) + "-" + str(high) + ").")
+        return 0
+    try:
+        number = int(text)
+    except ValueError:
+        errors.append(field_name + " must be a whole number, got '" + text + "'.")
+        return 0
+    if number < low or number > high:
+        errors.append(field_name + " must be between " + str(low) + " and " + str(high) + ".")
+        return 0
+    return number
+
+
+def preprocess_request(raw):
+    try:
+        if not isinstance(raw, dict):
+            return make_error(["Request must be a dictionary."])
+
+        errors = []
+
+        request_type = find_canonical(raw.get("request_type"), REQUEST_TYPES)
+        if request_type is None:
+            return make_error(["Unknown request_type. Allowed: " + ", ".join(REQUEST_TYPES)])
+
+        role = find_canonical(get_text(raw, "role"), VALID_ROLES)
+        if role is None:
+            errors.append("Unknown role. Allowed: " + ", ".join(VALID_ROLES))
+            role = ""
+
+        name = get_text(raw, "name")
+        if name == "":
+            errors.append("name is required.")
+        elif request_type != "Navigation_Only":
+            known_name = find_canonical(name, KNOWN_USERS)
+            if known_name is None:
+                errors.append("Name '" + name + "' is not in the Knowledge Base. Allowed: "
+                              + ", ".join(KNOWN_USERS))
+            else:
+                name = known_name
+
+        claim_text = get_text(raw, "eligibility_claim").lower()
+        eligibility_claim = claim_text in ["yes", "y", "true", "1"]
+
+        request = {
+            "request_id": "REQ" + uuid.uuid4().hex[:6].upper(),
+            "name": name,
+            "role": role,
+            "request_type": request_type,
+            "category": "",
+            "current_location": "",
+            "destination": "",
+            "preferred_slot": 0,
+            "severity": 0,
+            "time_sensitivity": 0,
+            "crowd_level": 0,
+            "group_id": "",
+            "query": "",
+            "eligibility_claim": eligibility_claim,
+            "description_note": "",
+        }
+
+        required_list = REQUIRED_FIELDS[request_type]
+        all_fields = required_list + OPTIONAL_FIELDS[request_type]
+
+        for field_name in all_fields:
+            required = field_name in required_list
+            if field_name == "current_location" or field_name == "destination":
+                request[field_name] = read_choice(raw, field_name, required, errors, LOCATIONS)
+            elif field_name == "category":
+                request[field_name] = read_choice(raw, field_name, required, errors, CATEGORIES)
+            elif field_name == "preferred_slot":
+                request[field_name] = read_number(raw, field_name, required, errors, MIN_SLOT, MAX_SLOT)
+            elif field_name in ["severity", "time_sensitivity", "crowd_level"]:
+                request[field_name] = read_number(raw, field_name, required, errors, MIN_SCORE, MAX_SCORE)
+            else:
+                text = get_text(raw, field_name)
+                if text == "" and required:
+                    errors.append(field_name + " is required.")
+                request[field_name] = text
+
+        if len(errors) > 0:
+            return make_error(errors)
+        return request
+
+    except Exception as problem:
+        return make_error(["Unexpected error: " + str(problem)])
