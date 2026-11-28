@@ -23,8 +23,8 @@ def make_question(field_name, required):
         "severity": "Severity (" + str(MIN_SCORE) + "-" + str(MAX_SCORE) + ")",
         "time_sensitivity": "Time sensitivity (" + str(MIN_SCORE) + "-" + str(MAX_SCORE) + ")",
         "crowd_level": "Crowd level (" + str(MIN_SCORE) + "-" + str(MAX_SCORE) + ")",
-        "group_id": "Group id",
-        "query": "Your question (e.g. Can Ali use AI_Lab?)",
+        "group_id": "Group id (G1-G6)",
+        "query": "Query like Predicate(arg1, arg2), e.g. UsesLab(DrKhan, Lab1) or Eligible(Ali, AI)",
         "description_note": "Short note",
     }
     text = questions.get(field_name, field_name)
