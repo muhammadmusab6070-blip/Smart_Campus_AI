@@ -5,6 +5,8 @@ import csv
 from pathlib import Path
 
 import numpy as np
+from sklearn.metrics import accuracy_score
+from sklearn.model_selection import train_test_split
 
 from ann.feature_encoder import (
     FEATURE_ORDER,
@@ -69,9 +71,7 @@ class PerceptronModel:
 
     def evaluate(self, features, labels):
         # Calculate classification accuracy.
-        predictions = self.predict(features)
-        labels_array = np.asarray(labels, dtype=int)
-        return float(np.mean(predictions == labels_array))
+        return float(accuracy_score(labels, self.predict(features)))
 
 
 class MLPModel:
@@ -182,9 +182,7 @@ class MLPModel:
 
     def evaluate(self, features, class_indices):
         # Calculate classification accuracy.
-        predictions = self.predict(features)
-        labels_array = np.asarray(class_indices, dtype=int)
-        return float(np.mean(predictions == labels_array))
+        return float(accuracy_score(class_indices, self.predict(features)))
 
 
 def load_dataset(csv_path=DATASET_PATH):
@@ -238,18 +236,9 @@ def train_and_evaluate_models(csv_path=DATASET_PATH):
     # Train and evaluate both models.
     features, binary_y, multiclass_y = load_dataset(csv_path)
 
-    # Shuffle data and split into training and testing sets
-    rng = np.random.default_rng(RANDOM_SEED)
-    indices = np.arange(len(features))
-    rng.shuffle(indices)
-
-    split_index = int(len(indices) * 0.8)
-    train_idx = indices[:split_index]
-    test_idx = indices[split_index:]
-
-    x_train, x_test = features[train_idx], features[test_idx]
-    bin_train, bin_test = binary_y[train_idx], binary_y[test_idx]
-    multi_train, multi_test = multiclass_y[train_idx], multiclass_y[test_idx]
+    x_train, x_test, bin_train, bin_test, multi_train, multi_test = train_test_split(
+        features, binary_y, multiclass_y, test_size=0.2, random_state=RANDOM_SEED
+    )
 
     perceptron = PerceptronModel(input_size=len(FEATURE_ORDER))
     perceptron.fit(x_train, bin_train)
@@ -259,9 +248,9 @@ def train_and_evaluate_models(csv_path=DATASET_PATH):
 
     metrics = {
         "total_samples": len(features),
-        "train_samples": len(train_idx),
+        "train_samples": len(x_train),
         "test_class_counts": {label: int(np.sum(multi_test == i)) for i, label in enumerate(PRIORITY_LABELS)},
-        "test_samples": len(test_idx),
+        "test_samples": len(x_test),
         "perceptron_train_accuracy": round(perceptron.evaluate(x_train, bin_train), 4),
         "perceptron_test_accuracy": round(perceptron.evaluate(x_test, bin_test), 4),
         "mlp_train_accuracy": round(mlp.evaluate(x_train, multi_train), 4),
@@ -271,7 +260,7 @@ def train_and_evaluate_models(csv_path=DATASET_PATH):
 
 
 def _get_trained_models():
-    # Train models once and reuse them.
+    # Train models once and reuse them
     global _CACHED_MODELS
     if _CACHED_MODELS is None:
         perceptron, mlp, _ = train_and_evaluate_models()
