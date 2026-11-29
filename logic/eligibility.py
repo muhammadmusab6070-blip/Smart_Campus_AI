@@ -66,7 +66,7 @@ def make_logic_result(status, entailed, query, proof_steps, message):
     else:
         explanation = "Denied. " + message
 
-    return {"allowed": allowed, "entailed": entailed, "explanation": explanation}
+    return {"status": status, "allowed": allowed, "entailed": entailed, "explanation": explanation}
 
 
 def check_eligibility(request, knowledge_base=None):

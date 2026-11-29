@@ -260,6 +260,7 @@ def train_and_evaluate_models(csv_path=DATASET_PATH):
     metrics = {
         "total_samples": len(features),
         "train_samples": len(train_idx),
+        "test_class_counts": {label: int(np.sum(multi_test == i)) for i, label in enumerate(PRIORITY_LABELS)},
         "test_samples": len(test_idx),
         "perceptron_train_accuracy": round(perceptron.evaluate(x_train, bin_train), 4),
         "perceptron_test_accuracy": round(perceptron.evaluate(x_test, bin_test), 4),

@@ -127,6 +127,7 @@ def encode_request(request):
     else:
         service_type_value = raw_request_type or ""
 
+    service_type_value = {"Viva": "Viva_Scheduling", "Access": "Access_Request"}.get(service_type_value, service_type_value)
     request_type_code = _lookup_case_insensitive(
         REQUEST_TYPE_ENCODING, service_type_value, "category/request_type"
     )

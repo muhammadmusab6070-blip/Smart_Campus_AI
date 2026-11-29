@@ -149,6 +149,7 @@ def dls_search(graph, node, goal, path, depth):
 
 def dls(graph, start, goal, limit=5):
 
+    """Search up to the specified depth and report the route metrics."""
     start_time = time.perf_counter()
 
     if limit < 0:
@@ -404,6 +405,7 @@ def rbfs(graph, start, goal, heuristic_fn=heuristic):
     nodes_expanded = 0
 
     def _rbfs_search(current_node, current_path, g_cost, f_value, f_limit):
+        """Explore the best successor within the current alternative cost bound."""
         nonlocal nodes_expanded
         nodes_expanded += 1
 

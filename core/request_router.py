@@ -10,6 +10,7 @@ OPTIONAL_SEARCH_TYPES = ["Booking_or_Scheduling", "Urgent_Service_Request"]
 
 
 def build_router_error(request_id, message):
+    """Return an empty pipeline with a routing failure explanation."""
     return {
         "error": True,
         "request_id": request_id,
@@ -23,10 +24,12 @@ def build_router_error(request_id, message):
 
 
 def is_router_error(router_result):
+    """Identify a routing failure before dispatch."""
     return isinstance(router_result, dict) and router_result.get("error") is True
 
 
 def select_pipeline(request):
+    """Select the ordered modules and optional route for this request."""
     try:
         if not isinstance(request, dict):
             return build_router_error("", "Request must be a dictionary.")
@@ -43,7 +46,7 @@ def select_pipeline(request):
         pipeline = list(BASE_PIPELINES[request_type])
 
         current_location = str(request.get("current_location", "")).strip()
-        if request_type in OPTIONAL_SEARCH_TYPES and current_location != "":
+        if request_type in OPTIONAL_SEARCH_TYPES and current_location and request.get("wants_directions", True):
             pipeline.append("Search")
 
         return {

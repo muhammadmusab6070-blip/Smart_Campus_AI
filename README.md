@@ -230,36 +230,13 @@ Run the integrated CLI from the project root:
 python main.py
 ```
 
-> Until the integration stage, `main.py` is a placeholder that only prints a confirmation message.
+### Integrated demonstration
 
-### Example CLI session (Full_Service_Request)
+Start a fresh session for each reproducible booking demonstration. Select Ali, student, full service, AI Lab Support, Hostel, slot 2, severity 8, time sensitivity 9 and crowd level 5. Skip the note, enter travel cost 4 and answer yes to the eligibility claim. Compare this with Sara requesting the same booking. Her eligibility proof fails before a room can be booked.
 
-```text
-Enter Name: Ali
-Enter Role (student/instructor/staff): student
-Enter Request Type:
-1. Navigation_Only
-2. Eligibility_Check
-3. Booking_or_Scheduling
-4. Urgent_Service_Request
-5. Full_Service_Request
-Enter choice: 5
-Enter Category (AI_Lab_Support / Viva_Scheduling / Access_Request / Maintenance / Emergency_Help): AI_Lab_Support
-Enter Current Location: Hostel
-Enter Preferred Slot (1-4): 2
-Enter Severity (1-10): 8
-Enter Time Sensitivity (1-10): 9
-Enter Crowd Level (1-10): 5
-Enter Description Note (optional): Need urgent help before practical evaluation
-```
+The four CLI services are AI Lab Support, Viva, Access and Maintenance. Emergency Help appears only in the ANN dataset. Urgent requests ask separately about directions. Earlier Python callers that omit the direction preference keep the location-based behavior.
 
-> **Official category list:** `AI_Lab_Support`, `Viva_Scheduling`, `Access_Request`, `Maintenance`, `Emergency_Help`. Logic / KB, CSP and the ANN encoding all use this same list.
-
-### UI Bonus (optional)
-
-After all modules are complete, a Streamlit UI (`ui_app.py`) will be added and run with `streamlit run ui_app.py`. `main.py` will contain a function `run_pipeline(request)` that runs the full pipeline and only returns the FINAL result dictionary (it does not print). The CLI and the UI both call this same function.
-
----
+The ANN accepts a user estimate of travel cost (0–15, default 4) before scheduling determines a room. The eligibility input is a self-reported claim. The knowledge base independently checks permission. With the example above the raw feature vector is [0, 0, 8, 9, 5, 4, 1]. Changing cost to 7 and answering no gives [0, 0, 8, 9, 5, 7, 0].
 
 ## 📦 Data Contracts
 
@@ -412,24 +389,24 @@ python -m unittest discover tests
 
 | Module | Owner | Marks | Status |
 |---|---|---|---|
-| Input and Preprocessing | Manal | 10 | ⬜ Not started |
-| ANN Priority Prediction | Musab | 20 | ⬜ Not started |
-| Logic / Knowledge Base | Javeria | 20 | ⬜ Not started |
-| CSP Scheduler | Javeria | 15 | ⬜ Not started |
-| Search and Navigation | Musab | 15 | ⬜ Not started |
-| Final Response and Integration | Manal + team | 10 | ⬜ Not started |
-| Documentation and Code Quality | All | 10 | ⬜ Not started |
+| Input and Preprocessing | Manal | 10 | Implemented and tested |
+| ANN Priority Prediction | Musab | 20 | Implemented and tested |
+| Logic / Knowledge Base | Javeria | 20 | Implemented and tested |
+| CSP Scheduler | Javeria | 15 | Implemented and tested |
+| Search and Navigation | Musab | 15 | Implemented and tested |
+| Final Response and Integration | Manal + team | 10 | Implemented and tested |
+| Documentation and Code Quality | All | 10 | Report and source package prepared |
 
-*Update this table as modules are completed.*
+The source package and both report formats are in the submission folder. Run the suite with `python -m unittest discover tests`.
 
 ---
 
 ## 📬 Submission Checklist
 
-- [ ] Complete source code as a ZIP file
-- [ ] File name: `24F-3036_24F-3041_24F-3116_Project.zip`
-- [ ] Project report (Word, exported to PDF) with overview, AI concepts, code snippets, screenshots, modules completed and run sequence
-- [ ] Comment block at the start of every function
+- [x] Complete source code as a ZIP file
+- [x] File name: `24F-3036_24F-3041_24F-3116_Project.zip`
+- [x] Project report (Word, exported to PDF) with overview, AI concepts, code snippets, screenshots, modules completed and run sequence
+- [x] Comment block at the start of every function
 - [ ] Input validation and exception handling everywhere required
 - [ ] Submission made by one group member on Google Classroom
 

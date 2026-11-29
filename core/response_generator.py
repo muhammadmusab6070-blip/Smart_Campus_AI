@@ -1,10 +1,12 @@
 def is_bad(module_output):
+    """Check whether a module reported an error or returned invalid output."""
     if not isinstance(module_output, dict):
         return True
     return module_output.get("error") is True
 
 
 def make_final(request_id, decision, message):
+    """Initialize the shared response structure."""
     return {
         "request_id": request_id,
         "decision": decision,
@@ -17,15 +19,17 @@ def make_final(request_id, decision, message):
 
 
 def build_validation_error_response(error_result):
-    message = "Request rejected: invalid input."
+    """Format field corrections for a request that failed validation."""
+    message = "Please check your entries."
     if isinstance(error_result, dict):
         details = error_result.get("errors", [])
         if len(details) > 0:
-            message = message + " " + " | ".join(details)
+            message += "\n" + "\n".join(details)
     return make_final("", "error", message)
 
 
 def generate_response(request, results):
+    """Combine the executed stages into one decision and explanation."""
     try:
         if not isinstance(request, dict) or not isinstance(results, dict):
             return make_final("", "error", "Cannot build a response: invalid request or results.")
@@ -108,7 +112,16 @@ def generate_response(request, results):
                     parts.append("Missing output from module " + module_name + ".")
                     final["decision"] = "error"
 
-        final["message"] = " ".join(parts)
+        if request.get("request_type") == "Navigation_Only" and final["decision"] == "accepted":
+            final["decision"] = "completed"
+        if request.get("request_type") == "Eligibility_Check":
+            status = final["eligibility"].get("status")
+            if status in ("proven", "not_proven", "proven_false"):
+                final["decision"] = "answered"
+            elif status in ("invalid_query", "inconsistent"):
+                final["decision"] = "error"
+
+        final["message"] = "\n".join(parts)
         if final["message"] == "":
             final["message"] = "No module output was available."
             final["decision"] = "error"

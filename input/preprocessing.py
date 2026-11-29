@@ -1,5 +1,7 @@
 import uuid
 
+from logic.knowledge_base import get_default_facts
+
 VALID_ROLES = ["student", "instructor", "staff"]
 
 REQUEST_TYPES = [
@@ -18,7 +20,9 @@ LOCATIONS = [
     "Medical_Center", "Cafeteria", "Science_Block", "Hostel",
 ]
 
-KNOWN_USERS = ["Ali", "DrKhan", "Sara", "Hamza", "Bilal"]
+ROLE_FACTS = {"Student": "student", "Teaches": "instructor", "Staff": "staff"}
+KNOWN_ROLES = {fact[1]: ROLE_FACTS[fact[0]] for fact in get_default_facts() if fact[0] in ROLE_FACTS}
+KNOWN_USERS = list(KNOWN_ROLES)
 
 # Slots 1-4 match Javeria's CSP scheduler
 MIN_SLOT = 1
@@ -95,6 +99,8 @@ def read_choice(raw, field_name, required, errors, allowed_values):
         if required:
             errors.append(field_name + " is required.")
         return ""
+    if field_name == "category":
+        text = {"vivascheduling": "Viva", "accessrequest": "Access"}.get(make_key(text), text)
     value = find_canonical(text, allowed_values)
     if value is None:
         errors.append("Unknown " + field_name + " '" + text + "'. Allowed: " + ", ".join(allowed_values))
@@ -105,17 +111,19 @@ def read_choice(raw, field_name, required, errors, allowed_values):
 def read_number(raw, field_name, required, errors, low, high):
     # Number field padhta hai aur range check karta hai, khali optional ho to 0
     text = get_text(raw, field_name)
+    label = field_name.replace("_", " ").capitalize()
+    hint = f"choose a slot from {low} to {high}" if field_name == "preferred_slot" else f"use a whole number from {low} to {high}"
     if text == "":
         if required:
-            errors.append(field_name + " is required (" + str(low) + "-" + str(high) + ").")
+            errors.append(f"{label}: {hint}.")
         return 0
     try:
         number = int(text)
     except ValueError:
-        errors.append(field_name + " must be a whole number, got '" + text + "'.")
+        errors.append(f"{label}: {hint}.")
         return 0
     if number < low or number > high:
-        errors.append(field_name + " must be between " + str(low) + " and " + str(high) + ".")
+        errors.append(f"{label}: {hint}.")
         return 0
     return number
 
@@ -147,6 +155,8 @@ def preprocess_request(raw):
                               + ", ".join(KNOWN_USERS))
             else:
                 name = known_name
+                if role and role != KNOWN_ROLES[name]:
+                    errors.append(f"{name} is registered as {KNOWN_ROLES[name]}. Please check the role.")
 
         claim_text = get_text(raw, "eligibility_claim").lower()
         eligibility_claim = claim_text in ["yes", "y", "true", "1"]
@@ -168,6 +178,17 @@ def preprocess_request(raw):
             "eligibility_claim": eligibility_claim,
             "description_note": "",
         }
+
+        if request_type in ("Urgent_Service_Request", "Full_Service_Request"):
+            if claim_text not in ("", "yes", "y", "true", "1", "no", "n", "false", "0"):
+                errors.append("Eligibility claim: choose yes or no.")
+            if get_text(raw, "distance"):
+                request["distance"] = read_number(raw, "distance", True, errors, 0, 15)
+        if request_type == "Urgent_Service_Request":
+            directions = get_text(raw, "wants_directions").lower()
+            if directions not in ("", "true", "false", "yes", "no", "y", "n", "1", "0"):
+                errors.append("Directions: choose yes or no.")
+            request["wants_directions"] = directions not in ("false", "no", "n", "0")
 
         required_list = REQUIRED_FIELDS[request_type]
         all_fields = required_list + OPTIONAL_FIELDS[request_type]

@@ -3,6 +3,9 @@ from input.preprocessing import (
     is_error_result,
     find_canonical,
     REQUEST_TYPES,
+    VALID_ROLES,
+    KNOWN_ROLES,
+    read_number,
     CATEGORIES,
     LOCATIONS,
     REQUIRED_FIELDS,
@@ -15,10 +18,8 @@ from input.preprocessing import (
 
 
 def make_question(field_name, required):
+    """Build a field prompt with its range and optional status."""
     questions = {
-        "category": "Category (" + ", ".join(CATEGORIES) + ")",
-        "current_location": "Current location (" + ", ".join(LOCATIONS) + ")",
-        "destination": "Destination (" + ", ".join(LOCATIONS) + ")",
         "preferred_slot": "Preferred slot (" + str(MIN_SLOT) + "-" + str(MAX_SLOT) + ")",
         "severity": "Severity (" + str(MIN_SCORE) + "-" + str(MAX_SCORE) + ")",
         "time_sensitivity": "Time sensitivity (" + str(MIN_SCORE) + "-" + str(MAX_SCORE) + ")",
@@ -33,34 +34,78 @@ def make_question(field_name, required):
     return text + ": "
 
 
+def choose_option(label, options, required=True, aliases=None):
+    """Read a numbered or named choice and retry this field after a typo."""
+    print(f"\n{label}")
+    numbered = {str(i): option for i, option in enumerate(options, 1)}
+    for number, option in numbered.items():
+        print(f"  {number:>2}. {option.replace('_', ' ')}")
+    prompt = f"Enter 1-{len(options)} or a name"
+    if not required:
+        prompt += ", or press Enter to skip"
+    while True:
+        answer = input(prompt + ": ").strip()
+        if not answer and not required:
+            return ""
+        choice = numbered.get(answer) or find_canonical(answer, options)
+        if not choice and aliases:
+            choice = aliases.get(find_canonical(answer, aliases))
+        if choice:
+            return choice
+        print("Please choose one of the listed options.")
+
+
+def numeric_input(field, required, low, high, prompt):
+    """Retry a single numeric field using the shared validation rules."""
+    while True:
+        value = input(prompt).strip()
+        errors = []
+        read_number({field: value}, field, required, errors, low, high)
+        if not errors:
+            return value
+        print(errors[0])
+
+
 def collect_request():
+    """Collect only the fields needed for the selected service."""
     raw = {}
     raw["name"] = input("Name (e.g. Ali): ").strip()
-    raw["role"] = input("Role (student / instructor / staff): ").strip()
+    raw["role"] = choose_option("Role", VALID_ROLES)
 
-    print("Request types:")
-    number = 1
-    for type_name in REQUEST_TYPES:
-        print("  " + str(number) + ". " + type_name)
-        number = number + 1
+    request_type = choose_option("Request type", REQUEST_TYPES)
+    raw["request_type"] = request_type
 
-    choice = input("Choose request type (1-5 or name): ").strip()
-    if choice.isdigit() and 1 <= int(choice) <= len(REQUEST_TYPES):
-        choice = REQUEST_TYPES[int(choice) - 1]
-    raw["request_type"] = choice
-
-    request_type = find_canonical(choice, REQUEST_TYPES)
-    if request_type is None:
-        return raw
+    known = find_canonical(raw["name"], KNOWN_ROLES)
+    if known and request_type != "Navigation_Only":
+        while raw["role"] != KNOWN_ROLES[known]:
+            print(f"{known} is registered as {KNOWN_ROLES[known]}. Please check the role.")
+            raw["role"] = choose_option("Role", VALID_ROLES)
 
     required_list = REQUIRED_FIELDS[request_type]
     for field_name in required_list + OPTIONAL_FIELDS[request_type]:
         required = field_name in required_list
-        raw[field_name] = input(make_question(field_name, required)).strip()
+        if field_name == "category":
+            raw[field_name] = choose_option("Category", CATEGORIES, required,
+                                            {"Viva_Scheduling": "Viva", "Access_Request": "Access"})
+        elif field_name in ("current_location", "destination"):
+            label = field_name.replace("_", " ").capitalize()
+            raw[field_name] = choose_option(label, LOCATIONS, required)
+        elif field_name in ("preferred_slot", "severity", "time_sensitivity", "crowd_level"):
+            low, high = (MIN_SLOT, MAX_SLOT) if field_name == "preferred_slot" else (MIN_SCORE, MAX_SCORE)
+            raw[field_name] = numeric_input(field_name, required, low, high, make_question(field_name, required))
+        else:
+            raw[field_name] = input(make_question(field_name, required)).strip()
+    if request_type in ("Urgent_Service_Request", "Full_Service_Request"):
+        raw["distance"] = numeric_input("distance", False, 0, 15,
+                                       "Estimated travel cost to service area (0-15, Enter for 4): ")
+        raw["eligibility_claim"] = choose_option("Do you believe you are eligible?", ["yes", "no"])
+    if request_type == "Urgent_Service_Request":
+        raw["wants_directions"] = choose_option("Directions to the assigned room?", ["yes", "no"])
     return raw
 
 
 def get_valid_request_from_user():
+    """Collect and validate requests until one succeeds or input ends."""
     while True:
         try:
             raw = collect_request()

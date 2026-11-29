@@ -74,29 +74,35 @@ class TestPreprocessing(unittest.TestCase):
         self.assertTrue(is_error_result(preprocess_request(raw)))
 
     def test_unknown_role(self):
+        """Verify unknown role."""
         raw = make_full_service_raw()
         raw["role"] = "alien"
         self.assertTrue(is_error_result(preprocess_request(raw)))
 
     def test_unknown_location(self):
+        """Verify unknown location."""
         raw = make_full_service_raw()
         raw["current_location"] = "Moon"
         self.assertTrue(is_error_result(preprocess_request(raw)))
 
     def test_unknown_request_type(self):
+        """Verify unknown request type."""
         raw = make_full_service_raw()
         raw["request_type"] = "Pizza_Order"
         self.assertTrue(is_error_result(preprocess_request(raw)))
 
     def test_unknown_category(self):
+        """Verify unknown category."""
         raw = make_full_service_raw()
         raw["category"] = "Emergency_Help"  # not in the team's 4 categories
         self.assertTrue(is_error_result(preprocess_request(raw)))
 
     def test_not_a_dictionary(self):
+        """Verify not a dictionary."""
         self.assertTrue(is_error_result(preprocess_request("hello")))
 
     def test_unique_request_ids(self):
+        """Verify unique request ids."""
         first = preprocess_request(make_full_service_raw())
         second = preprocess_request(make_full_service_raw())
         self.assertNotEqual(first["request_id"], second["request_id"])
