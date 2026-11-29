@@ -5,67 +5,122 @@ from textwrap import fill
 
 from ann.priority_model import predict_priority
 from core.request_router import select_pipeline
-from core.response_generator import build_validation_error_response, generate_response
+from core.response_generator import build_validation_error_response
+from core.response_generator import generate_response
 from csp.scheduler import schedule_request
 from input.input_handler import collect_request
-from input.preprocessing import preprocess_request, is_error_result
+from input.preprocessing import preprocess_request
+from input.preprocessing import is_error_result
 from logic.eligibility import check_eligibility
 from search.algorithms import find_route
 
 
 def run_pipeline(request):
+
     """Validate one raw request and return its combined service decision."""
+
     request = preprocess_request(request)
+
     if is_error_result(request):
         return build_validation_error_response(request)
 
     router = select_pipeline(request)
-    results = {"router": router}
 
+    results = {
+        "router": router
+    }
+
+    # ANN Priority Prediction
     if router["needs_ann"]:
         results["priority"] = predict_priority(request)
+
+    # Logic and Eligibility Checking
     if router["needs_logic"]:
         results["logic"] = check_eligibility(request)
+
         if not results["logic"].get("allowed"):
             return generate_response(request, results)
 
     destination = request["destination"]
+
+    # CSP Scheduling
     if router["needs_csp"]:
-        assignment = schedule_request(request, results.get("priority"))
+
+        priority = results.get("priority")
+        assignment = schedule_request(request, priority)
+
         results["csp"] = assignment
+
         if assignment["decision"] != "accepted":
             return generate_response(request, results)
+
         destination = assignment["destination"]
 
+    # Search and Navigation
     if router["needs_search"]:
-        results["search"] = find_route(request["current_location"], destination)
+
+        current_location = request["current_location"]
+
+        results["search"] = find_route(
+            current_location,
+            destination
+        )
+
     return generate_response(request, results)
 
 
 def main():
+
     """Handle requests until the user chooses to finish."""
+
     try:
+
         while True:
-            result = run_pipeline(collect_request())
+
+            request = collect_request()
+            result = run_pipeline(request)
+
             if result["request_id"] or result["decision"] != "error":
+
                 print("\nRequest summary")
                 print("---------------")
+
                 if result["request_id"]:
                     print(f"Request ID: {result['request_id']}")
+
                 print(f"Decision:   {result['decision'].upper()}")
-            width = min(80, get_terminal_size().columns)
-            for index, line in enumerate(result["message"].splitlines()):
+
+            terminal_width = get_terminal_size().columns
+            width = min(80, terminal_width)
+
+            lines = result["message"].splitlines()
+
+            for index, line in enumerate(lines):
+
                 if index == 0 or result["decision"] != "error":
                     print()
-                print(fill(line, width=width, subsequent_indent="  "))
+
+                formatted_line = fill(
+                    line,
+                    width=width,
+                    subsequent_indent="  "
+                )
+
+                print(formatted_line)
 
             while True:
-                answer = input("\nSubmit another request? (y/n): ").strip().lower()
+
+                answer = input("\nSubmit another request? (y/n): ")
+                answer = answer.strip().lower()
+
                 if answer in ("n", "no"):
                     return
+
                 if answer in ("y", "yes"):
                     break
+
                 print("Please enter yes or no.")
+
     except (EOFError, KeyboardInterrupt):
         print("\nInput cancelled.")
 
