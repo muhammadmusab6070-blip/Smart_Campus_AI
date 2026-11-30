@@ -15,9 +15,11 @@ from logic.eligibility import check_eligibility
 from search.algorithms import find_route
 
 
-def run_pipeline(request):
+def run_pipeline(request, ann_trace=None):
+    """Validate a request and optionally collect ANN visualization data."""
 
-    """Validate one raw request and return its combined service decision."""
+    if ann_trace is not None:
+        ann_trace.clear()
 
     request = preprocess_request(request)
 
@@ -32,7 +34,10 @@ def run_pipeline(request):
 
     # ANN Priority Prediction
     if router["needs_ann"]:
-        results["priority"] = predict_priority(request)
+        results["priority"] = predict_priority(
+            request,
+            trace=ann_trace
+        )
 
     # Logic and Eligibility Checking
     if router["needs_logic"]:
@@ -47,7 +52,11 @@ def run_pipeline(request):
     if router["needs_csp"]:
 
         priority = results.get("priority")
-        assignment = schedule_request(request, priority)
+
+        assignment = schedule_request(
+            request,
+            priority
+        )
 
         results["csp"] = assignment
 
@@ -70,7 +79,6 @@ def run_pipeline(request):
 
 
 def main():
-
     """Handle requests until the user chooses to finish."""
 
     try:
@@ -110,7 +118,10 @@ def main():
 
             while True:
 
-                answer = input("\nSubmit another request? (y/n): ")
+                answer = input(
+                    "\nSubmit another request? (y/n): "
+                )
+
                 answer = answer.strip().lower()
 
                 if answer in ("n", "no"):
